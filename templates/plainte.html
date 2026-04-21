@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}Déposer une plainte - Demande d'inspection{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📝 Demande d'inspection</h1>
+    <div class="subtitle">
+        Signalez un établissement qui mérite une inspection
+    </div>
+</div>
+
+<!-- Formulaire pour créer une plainte (D1) -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+        📝 Nouvelle plainte (D1)
+    </div>
+    <div class="card-body">
+        <form id="plainteForm">
+            <div class="grid-2" style="gap: 20px;">
+                <div class="form-group">
+                    <label>🏪 Nom de l'établissement *</label>
+                    <input type="text" id="nom_etablissement" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>📍 Adresse *</label>
+                    <input type="text" id="adresse" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>🏙️ Ville *</label>
+                    <input type="text" id="ville" class="form-control" value="Montréal" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>📅 Date de la visite *</label>
+                    <input type="date" id="date_visite" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>👤 Nom du client *</label>
+                    <input type="text" id="client_nom" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>👤 Prénom du client *</label>
+                    <input type="text" id="client_prenom" class="form-control" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>📝 Description *</label>
+                <textarea id="description" class="form-control" rows="4" required></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 15px;">
+                <button type="submit" class="btn btn-primary" id="btnEnvoyer">
+                    📤 Envoyer la plainte
+                </button>
+                <button type="reset" class="btn btn-secondary" onclick="resetFormulaire()">
+                    🗑️ Effacer
+                </button>
+            </div>
+        </form>
+        
+        <div id="loadingSpinner" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Envoi en cours...</p>
+        </div>
+        
+        <div id="resultat" style="margin-top: 20px; display: none;"></div>
+    </div>
+</div>
+
+<!-- Liste des plaintes avec bouton supprimer (D2) -->
+<div class="card">
+    <div class="card-header">
+        🗑️ Liste des plaintes - Cliquez sur Supprimer pour tester D2
+    </div>
+    <div class="card-body">
+        <button onclick="chargerPlaintes()" class="btn btn-secondary" style="margin-bottom: 15px;">
+            🔄 Actualiser la liste
+        </button>
+        
+        <div id="listePlaintes">
+            <div class="loading" style="text-align: center; padding: 20px;">
+                <div class="spinner"></div>
+                <p>Chargement des plaintes...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('plainteForm');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const resultat = document.getElementById('resultat');
+    const btnEnvoyer = document.getElementById('btnEnvoyer');
+    
+    // Date par défaut
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('date_visite').value = today;
+    
+    // ============ D1: Créer une plainte ============
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const data = {
+            nom_etablissement: document.getElementById('nom_etablissement').value,
+            adresse: document.getElementById('adresse').value,
+            ville: document.getElementById('ville').value,
+            date_visite: document.getElementById('date_visite').value,
+            client_nom: document.getElementById('client_nom').value,
+            client_prenom: document.getElementById('client_prenom').value,
+            description: document.getElementById('description').value
+        };
+        
+        loadingSpinner.style.display = 'block';
+        resultat.style.display = 'none';
+        btnEnvoyer.disabled = true;
+        
+        try {
+            const response = await fetch('/api/plaintes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                resultat.innerHTML = `<div class="alert alert-success">✅ ${result.message}<br>ID: ${result.id}</div>`;
+                resultat.style.display = 'block';
+                form.reset();
+                document.getElementById('date_visite').value = today;
+                chargerPlaintes(); // Recharger la liste
+            } else {
+                resultat.innerHTML = `<div class="alert alert-danger">❌ ${result.error}: ${result.message}</div>`;
+                resultat.style.display = 'block';
+            }
+        } catch (error) {
+            resultat.innerHTML = `<div class="alert alert-danger">❌ Erreur: ${error.message}</div>`;
+            resultat.style.display = 'block';
+        } finally {
+            loadingSpinner.style.display = 'none';
+            btnEnvoyer.disabled = false;
+        }
+    });
+    
+    // ============ D2: Supprimer une plainte ============
+    async function supprimerPlainte(id) {
+        if (!confirm(`Êtes-vous sûr de vouloir supprimer la plainte ${id} ?`)) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/plaintes/${id}`, {
+                method: 'DELETE'
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                alert(`✅ ${result.message}`);
+                chargerPlaintes(); // Recharger la liste
+            } else {
+                alert(`❌ ${result.error}: ${result.message}`);
+            }
+        } catch (error) {
+            alert(`❌ Erreur: ${error.message}`);
+        }
+    }
+    
+    // ============ Charger la liste des plaintes ============
+    async function chargerPlaintes() {
+        try {
+            const response = await fetch('/api/plaintes');
+            const data = await response.json();
+            
+            const container = document.getElementById('listePlaintes');
+            
+            if (data.plaintes && data.plaintes.length > 0) {
+                let html = `
+                    <div class="table-container">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background-color: #5a8dee; color: white;">
+                                    <th style="padding: 10px;">ID</th>
+                                    <th style="padding: 10px;">Établissement</th>
+                                    <th style="padding: 10px;">Adresse</th>
+                                    <th style="padding: 10px;">Date visite</th>
+                                    <th style="padding: 10px;">Client</th>
+                                    <th style="padding: 10px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                data.plaintes.forEach(p => {
+                    html += `
+                        <tr>
+                            <td style="padding: 8px; border-bottom: 1px solid #ddd;">${p.id}</td>
+                            <td style="padding: 8px; border-bottom: 1px solid #ddd;"><strong>${escapeHtml(p.nom_etablissement)}</strong></td>
+                            <td style="padding: 8px; border-bottom: 1px solid #ddd;">${escapeHtml(p.adresse)}</td>
+                            <td style="padding: 8px; border-bottom: 1px solid #ddd;">${p.date_visite || '-'}</td>
+                            <td style="padding: 8px; border-bottom: 1px solid #ddd;">${escapeHtml(p.client_prenom)} ${escapeHtml(p.client_nom)}</td>
+                            <td style="padding: 8px; border-bottom: 1px solid #ddd;">
+                                <button onclick="supprimerPlainte(${p.id})" class="btn-danger" style="padding: 5px 10px; border: none; border-radius: 5px; cursor: pointer;">
+                                    🗑️ Supprimer
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="margin-top: 10px; padding: 8px; background: #f0f0f0; border-radius: 5px;">
+                        📌 Total: ${data.total} plainte(s)
+                    </div>
+                `;
+                container.innerHTML = html;
+            } else {
+                container.innerHTML = '<div class="no-results">📭 Aucune plainte pour le moment</div>';
+            }
+        } catch (error) {
+            console.error('Erreur:', error);
+            document.getElementById('listePlaintes').innerHTML = '<div class="alert alert-danger">❌ Erreur de chargement</div>';
+        }
+    }
+    
+    function resetFormulaire() {
+        form.reset();
+        document.getElementById('date_visite').value = today;
+        resultat.style.display = 'none';
+    }
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Charger les plaintes au démarrage
+    chargerPlaintes();
+</script>
+
+<style>
+    .btn-danger {
+        background-color: #f44336;
+        color: white;
+        transition: all 0.3s;
+    }
+    .btn-danger:hover {
+        background-color: #d32f2f;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Résultats - Recherche{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📋 Résultats de recherche</h1>
+</div>
+
+<div style="margin-bottom: 20px;">
+    <a href="/" class="btn btn-back">← Nouvelle recherche</a>
+</div>
+
+<div class="stats">
+    📊 <strong>{{ resultats|length }}</strong> contravention(s) trouvée(s)
+</div>
+
+{% if criteres.nom or criteres.proprietaire or criteres.rue %}
+<div class="criteria">
+    <strong>🔍 Critères de recherche :</strong><br>
+    {% if criteres.nom %}• Nom: "{{ criteres.nom }}"<br>{% endif %}
+    {% if criteres.proprietaire %}• Propriétaire: "{{ criteres.proprietaire }}"<br>{% endif %}
+    {% if criteres.rue %}• Rue: "{{ criteres.rue }}"<br>{% endif %}
+</div>
+{% endif %}
+
+{% if resultats %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>🏪 Établissement</th>
+                <th>👤 Propriétaire</th>
+                <th>📍 Adresse</th>
+                <th>📅 Date infraction</th>
+                <th>📝 Description</th>
+                <th>💰 Montant</th>
+                <th>⚖️ Date jugement</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for contravention in resultats %}
+            <tr>
+                <td><strong>{{ contravention['etablissement_nom'] }}</strong></td>
+                <td>{{ contravention['proprietaire'] or '-' }}</td>
+                <td>
+                    {{ contravention['adresse'] or '' }}
+                    {% if contravention['rue'] %}<br><small style="color: var(--gray);">{{ contravention['rue'] }}</small>{% endif %}
+                </td>
+                <td>{{ contravention['date_infraction'] or '-' }}</td>
+                <td style="max-width: 300px;">{{ contravention['description'] or '-' }}</td>
+                <td class="montant">
+                    {% if contravention['montant'] %}
+                        ${{ "{:,.2f}".format(contravention['montant']) }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>{{ contravention['date_jugement'] or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="no-results">
+    😕 Aucune contravention trouvée pour ces critères.<br><br>
+    💡 <a href="/">Effectuez une nouvelle recherche</a> avec d'autres mots-clés.
+</div>
+{% endif %}
+{% endblock %}

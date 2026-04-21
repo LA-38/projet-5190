@@ -1,0 +1,129 @@
+"""
+Test A6 - Service REST pour recherche par nom de restaurant
+"""
+import requests
+import json
+
+BASE_URL = "http://localhost:5000"
+
+def tester_liste_restaurants():
+    """Teste le service /api/restaurants"""
+    print("\n" + "=" * 70)
+    print("🧪 TEST A6 - Service GET /api/restaurants")
+    print("=" * 70)
+    
+    try:
+        response = requests.get(f"{BASE_URL}/api/restaurants")
+        print(f"Status: {response.status_code}")
+        
+        if response.status_code == 200:
+            data = response.json()
+            print(f"✅ Succès!")
+            print(f"   Statut: {data.get('statut', '?')}")
+            print(f"   Total restaurants: {data.get('total', 0)}")
+            
+            restaurants = data.get('restaurants', [])
+            if restaurants:
+                print(f"\n   Exemples de restaurants (5 premiers):")
+                for i, r in enumerate(restaurants[:5], 1):
+                    print(f"     {i}. {r}")
+            else:
+                print(f"   ⚠️ Aucun restaurant trouvé dans la base de données!")
+                
+            return restaurants
+        else:
+            print(f"❌ Erreur: {response.status_code}")
+            print(f"   Réponse: {response.text}")
+            return []
+            
+    except requests.exceptions.ConnectionError:
+        print(f"❌ Serveur non démarré! Lancez 'python app.py'")
+        return []
+    except Exception as e:
+        print(f"❌ Erreur: {e}")
+        return []
+
+def tester_infractions_restaurant(nom_restaurant):
+    """Teste le service /api/restaurants/<nom>/infractions"""
+    print(f"\n" + "-" * 50)
+    print(f"📝 Test infractions pour: {nom_restaurant}")
+    print("-" * 50)
+    
+    try:
+        # Encoder le nom pour l'URL
+        import urllib.parse
+        encoded_nom = urllib.parse.quote(nom_restaurant)
+        url = f"{BASE_URL}/api/restaurants/{encoded_nom}/infractions"
+        
+        print(f"   URL: {url}")
+        response = requests.get(url)
+        print(f"   Status: {response.status_code}")
+        
+        if response.status_code == 200:
+            data = response.json()
+            print(f"   ✅ Succès!")
+            print(f"   Établissement: {data['etablissement']['nom']}")
+            print(f"   Propriétaire: {data['etablissement'].get('proprietaire', 'N/A')}")
+            print(f"   Adresse: {data['etablissement'].get('adresse', 'N/A')}")
+            print(f"   Total infractions: {data['statistiques']['total_infractions']}")
+            print(f"   Montant total: {data['statistiques']['montant_total']:.2f} €")
+            
+            # Afficher les 3 premières infractions
+            if data['infractions']:
+                print(f"\n   Dernières infractions:")
+                for inf in data['infractions'][:3]:
+                    desc = inf['description'][:60] if inf['description'] else 'Pas de description'
+                    print(f"     - {inf['date_infraction']}: {desc}... ({inf['montant']:.2f} €)")
+            return True
+        elif response.status_code == 404:
+            data = response.json()
+            print(f"   ❌ {data.get('message', 'Non trouvé')}")
+            return False
+        else:
+            print(f"   ❌ Erreur: {response.text}")
+            return False
+            
+    except Exception as e:
+        print(f"   ❌ Erreur: {e}")
+        return False
+
+def tester_recherche_ajax():
+    """Simule le comportement JavaScript pour A6"""
+    print("\n" + "=" * 70)
+    print("🎯 Simulation de la recherche Ajax (A6)")
+    print("=" * 70)
+    
+    # 1. Charger la liste des restaurants
+    print("\n1️⃣ Chargement de la liste déroulante:")
+    restaurants = tester_liste_restaurants()
+    
+    if not restaurants:
+        print("\n⚠️ Impossible de continuer: aucun restaurant trouvé")
+        print("   Vérifiez que:")
+        print("   1. Le serveur est démarré (python app.py)")
+        print("   2. La base de données contient des données")
+        print("   3. La route /api/restaurants est bien définie")
+        return
+    
+    # 2. Tester avec les premiers restaurants
+    print("\n2️⃣ Test des infractions pour les premiers restaurants:")
+    
+    # Tester avec les 3 premiers restaurants
+    for restaurant in restaurants[:3]:
+        tester_infractions_restaurant(restaurant)
+    
+    # 3. Résumé
+    print("\n" + "=" * 70)
+    print("📊 RÉSUMÉ DES TESTS A6")
+    print("=" * 70)
+    print(f"✅ Service GET /api/restaurants: OK ({len(restaurants)} restaurants)")
+    print("✅ Service GET /api/restaurants/<nom>/infractions: Testé")
+    print("\n📌 Pour tester manuellement:")
+    print("   1. python app.py")
+    print("   2. Ouvrir http://localhost:5000")
+    print("   3. La liste déroulante doit contenir tous les restaurants")
+    print("   4. Sélectionner un restaurant et cliquer sur 'Voir les infractions'")
+    print("=" * 70)
+
+if __name__ == "__main__":
+    tester_recherche_ajax()

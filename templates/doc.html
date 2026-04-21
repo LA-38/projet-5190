@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Documentation API - Contraventions Montréal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1> Documentation de l'API REST</h1>
+    <div class="subtitle">Services disponibles pour les contraventions alimentaires de Montréal</div>
+</div>
+
+<!-- Documentation RAML -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+         Spécification RAML
+    </div>
+    <div class="card-body">
+        <p>La spécification complète de l'API est disponible au format RAML 1.0.</p>
+        
+    </div>
+</div>
+
+<!-- Service C1 - JSON -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+         C1 - GET /top-infractions - Top établissements (JSON)
+    </div>
+    <div class="card-body">
+        <h3>Description</h3>
+        <p>Retourne la liste des établissements ayant commis une ou plusieurs infractions, classés par ordre décroissant du nombre d'infractions. Format: JSON</p>
+        
+        <h3>Paramètres optionnels</h3>
+        <table style="width: 100%; margin-bottom: 20px; border-collapse: collapse;">
+            <thead>
+                <tr><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Paramètre</th><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Type</th><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Description</th></tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding: 8px;"><code>limit</code></td><td style="padding: 8px;">integer</td><td style="padding: 8px;">Nombre maximum de résultats</td></tr>
+                <tr><td style="padding: 8px;"><code>min_infractions</code></td><td style="padding: 8px;">integer</td><td style="padding: 8px;">Nombre minimum d'infractions</td></tr>
+            </tbody>
+        </table>
+        
+        <h3>Exemple de requête</h3>
+        <div class="alert alert-info">
+            <code>GET /top-infractions?limit=10&min_infractions=5</code>
+        </div>
+        
+    
+    </div>
+</div>
+
+<!-- Service C2 - XML -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+         C2 - GET /top-infractions/xml - Top établissements (XML)
+    </div>
+    <div class="card-body">
+        <h3>Description</h3>
+        <p>Retourne les mêmes données que C1 mais en format XML. Encodage UTF-8.</p>
+        
+        <h3>Paramètres optionnels</h3>
+        <table style="width: 100%; margin-bottom: 20px; border-collapse: collapse;">
+            <thead>
+                <tr><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Paramètre</th><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Type</th><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Description</th></tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding: 8px;"><code>limit</code></td><td style="padding: 8px;">integer</td><td style="padding: 8px;">Nombre maximum de résultats</td></tr>
+                <tr><td style="padding: 8px;"><code>min_infractions</code></td><td style="padding: 8px;">integer</td><td style="padding: 8px;">Nombre minimum d'infractions</td></tr>
+            </tbody>
+        </table>
+        
+        <h3>Exemple de requête</h3>
+        <div class="alert alert-info">
+            <code>GET /top-infractions/xml?limit=10</code>
+        </div>
+        
+        
+        
+    </div>
+</div>
+
+<!-- Service C3 - CSV -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+         C3 - GET /top-infractions/csv - Top établissements (CSV)
+    </div>
+    <div class="card-body">
+        <h3>Description</h3>
+        <p>Retourne les mêmes données que C1 mais en format CSV. Encodage UTF-8.</p>
+        
+        <h3>Paramètres optionnels</h3>
+        <table style="width: 100%; margin-bottom: 20px; border-collapse: collapse;">
+            <thead>
+                <tr><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Paramètre</th><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Type</th><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Description</th></tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding: 8px;"><code>limit</code></td><td style="padding: 8px;">integer</td><td style="padding: 8px;">Nombre maximum de résultats</td></tr>
+                <tr><td style="padding: 8px;"><code>min_infractions</code></td><td style="padding: 8px;">integer</td><td style="padding: 8px;">Nombre minimum d'infractions</td></tr>
+                <tr><td style="padding: 8px;"><code>download</code></td><td style="padding: 8px;">integer</td><td style="padding: 8px;">Force le téléchargement (1) ou affiche (0)</td></tr>
+            </tbody>
+        </table>
+        
+        <h3>Exemple de requête</h3>
+        <div class="alert alert-info">
+            <code>GET /top-infractions/csv?limit=10</code><br>
+            <code>GET /top-infractions/csv?download=1</code> (téléchargement)
+        </div>
+       
+    </div>
+
+    
+
+<!-- Service D1 - Plainte -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+         D1 - POST /api/plaintes - Demande d'inspection
+    </div>
+    <div class="card-body">
+        <h3>Description</h3>
+        <p>Service REST permettant de faire une demande d'inspection à la ville. 
+        Le document JSON est validé avec json-schema.</p>
+        
+        <h3>URL</h3>
+        <div class="alert alert-info">
+            <code>POST /api/plaintes</code>
+        </div>
+        
+        <h3>Corps de la requête (JSON)</h3>
+        <table style="width: 100%; margin-bottom: 20px; border-collapse: collapse;">
+            <thead>
+                <tr><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Champ</th>
+                    <th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Type</th>
+                    <th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding: 8px;"><code>nom_etablissement</code></td><td>string</td><td>Nom de l'établissement</td></tr>
+                <tr><td style="padding: 8px;"><code>adresse</code></td><td>string</td><td>Adresse de l'établissement</td></tr>
+                <tr><td style="padding: 8px;"><code>ville</code></td><td>string</td><td>Ville de l'établissement</td></tr>
+                <tr><td style="padding: 8px;"><code>date_visite</code></td><td>date</td><td>Date de la visite (YYYY-MM-DD)</td></tr>
+                <tr><td style="padding: 8px;"><code>client_nom</code></td><td>string</td><td>Nom du client</td></tr>
+                <tr><td style="padding: 8px;"><code>client_prenom</code></td><td>string</td><td>Prénom du client</td></tr>
+                <tr><td style="padding: 8px;"><code>description</code></td><td>string</td><td>Description du problème observé</td></tr>
+            </tbody>
+        </table>
+        
+    </div>
+</div>
+
+<!-- Service D2 - Suppression -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+         D2 - DELETE /api/plaintes/{id} - Supprimer une demande d'inspection
+    </div>
+    <div class="card-body">
+        <h3>Description</h3>
+        <p>Service REST permettant de supprimer une demande d'inspection existante.</p>
+        
+        <h3>URL</h3>
+        <div class="alert alert-info">
+            <code>DELETE /api/plaintes/{id}</code>
+        </div>
+        
+        <h3>Paramètre</h3>
+        <table style="width: 100%; margin-bottom: 20px; border-collapse: collapse;">
+            <thead>
+                <tr><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Paramètre</th>
+                    <th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Type</th>
+                    <th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding: 8px;"><code>id</code></td>
+                    <td style="padding: 8px;">integer</td>
+                    <td style="padding: 8px;">ID de la plainte à supprimer</td>
+                </tr>
+            </tbody>
+        </table>
+        
+
+</div>
+
+</div>
+
+
+{% endblock %}

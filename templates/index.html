@@ -1,0 +1,743 @@
+{% extends "base.html" %}
+
+{% block title %}Accueil - Recherche{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Recherche de contraventions alimentaires</h1>
+</div>
+
+<!-- ============ C1: TABLEAU DES ÉTABLISSEMENTS PAR NOMBRE D'INFRACTIONS ============ -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+        🏆 Classement des établissements par nombre d'infractions
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info" style="margin-bottom: 20px;">
+            💡 Ce tableau affiche tous les établissements ayant reçu des infractions, 
+            classés du plus au moins infractionné. Les données sont chargées automatiquement via Ajax.
+        </div>
+        
+        <!-- Filtres pour le tableau C1 -->
+        <div style="background: #f0f0f0; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>⚠️ Minimum d'infractions :</label>
+                    <input type="number" id="c1_min" class="form-control" style="width: 100px;" value="1" min="1">
+                </div>
+                <button onclick="chargerTableauC1()" class="btn btn-primary">🔄 Actualiser</button>
+                <button onclick="exporterCSV()" class="btn btn-secondary">📥 Exporter CSV</button>
+            </div>
+        </div>
+        
+        <!-- Zone de chargement / tableau C1 avec pagination -->
+        <div id="c1_tableau_container">
+            <div class="loading" style="text-align: center; padding: 40px;">
+                <div class="spinner"></div>
+                <p>Chargement du classement des établissements...</p>
+            </div>
+        </div>
+        
+        <!-- Pagination -->
+        <div id="pagination_container" style="margin-top: 20px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;"></div>
+    </div>
+</div>
+
+<!-- A6: Recherche par nom de restaurant (Ajax) -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+        Recherche par nom de restaurant (A6)
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info" style="margin-bottom: 20px;">
+            Sélectionnez un restaurant dans la liste déroulante pour voir toutes ses infractions.
+        </div>
+        
+        <div class="form-group">
+            <label for="restaurantSelect">Choisissez un restaurant :</label>
+            <select id="restaurantSelect" class="form-control">
+                <option value="">-- Chargement de la liste... --</option>
+            </select>
+        </div>
+        
+        <div style="display: flex; gap: 15px;">
+            <button id="btnRechercherRestaurant" class="btn btn-primary">
+                Voir les infractions
+            </button>
+            <button id="btnResetRestaurant" class="btn btn-secondary">
+                Effacer
+            </button>
+        </div>
+        
+        <div id="loadingRestaurantSpinner" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Chargement des infractions...</p>
+        </div>
+    </div>
+</div>
+
+<!-- A6: Zone d'affichage des infractions d'un restaurant -->
+<div id="restaurantResults" style="display: none;">
+    <div class="card">
+        <div class="card-header">
+            Infractions du restaurant
+        </div>
+        <div class="card-body">
+            <div id="restaurantInfoContainer"></div>
+            <div id="restaurantStatsContainer"></div>
+            <div id="restaurantTableContainer" class="table-container"></div>
+        </div>
+    </div>
+</div>
+
+<!-- A5: Formulaire de recherche rapide avec Ajax -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+        Recherche par période (A5)
+    </div>
+    <div class="card-body">
+        <div class="grid-2" style="gap: 20px;">
+            <div class="form-group">
+                <label for="date_debut">Date de début</label>
+                <input type="date" id="date_debut" class="form-control" 
+                       placeholder="YYYY-MM-DD" value="2023-01-01">
+            </div>
+            <div class="form-group">
+                <label for="date_fin">Date de fin</label>
+                <input type="date" id="date_fin" class="form-control" 
+                       placeholder="YYYY-MM-DD" value="2023-12-31">
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin-top: 10px;">
+            <button id="btnRechercher" class="btn btn-primary">
+                Rechercher
+            </button>
+            <button id="btnReset" class="btn btn-secondary">
+                Effacer
+            </button>
+        </div>
+        
+        <div id="loadingSpinner" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Chargement des données...</p>
+        </div>
+    </div>
+</div>
+
+<!-- A5: Zone d'affichage des résultats Ajax - UNIQUEMENT 2 COLONNES -->
+<div id="ajaxResults" style="display: none;">
+    <div class="card">
+        <div class="card-header">
+            Résultats
+        </div>
+        <div class="card-body">
+            <div id="statsContainer"></div>
+            <div id="tableContainer" class="table-container"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Formulaire de recherche traditionnelle A2 -->
+<div class="card">
+    <div class="card-header">
+        Recherche de contraventions (A2)
+    </div>
+    <div class="card-body">
+        <form action="/recherche" method="GET">
+            <div class="form-group">
+                <label for="nom">Nom de l'établissement</label>
+                <input type="text" id="nom" name="nom" 
+                       placeholder="Ex: CAFE VICTORIA'S..."
+                       value="{{ request.args.get('nom', '') }}">
+            </div>
+            
+            <div class="form-group">
+                <label for="proprietaire">Propriétaire</label>
+                <input type="text" id="proprietaire" name="proprietaire"
+                       placeholder="LATINA CUISINE INC. ..."
+                       value="{{ request.args.get('proprietaire', '') }}">
+            </div>
+            
+            <div class="form-group">
+                <label for="rue">Rue / Avenue / Boulevard</label>
+                <input type="text" id="rue" name="rue"
+                       placeholder="Ex: rue Sainte-Catherine..."
+                       value="{{ request.args.get('rue', '') }}">
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Rechercher</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // ============ VARIABLES GLOBALES POUR LA PAGINATION ============
+    let tousLesEtablissements = [];  // Stocke tous les établissements
+    let pageActuelle = 1;
+    const itemsParPage = 20;
+    
+    // ============ C1: TABLEAU DES ÉTABLISSEMENTS AVEC PAGINATION ============
+    
+    async function chargerTableauC1() {
+        const minInfractions = document.getElementById('c1_min').value;
+        
+        let url = '/api/top-infractions';
+        let params = [];
+        
+        if (minInfractions && minInfractions > 0) {
+            params.push(`min_infractions=${minInfractions}`);
+        }
+        if (params.length > 0) {
+            url += '?' + params.join('&');
+        }
+        
+        const container = document.getElementById('c1_tableau_container');
+        container.innerHTML = '<div class="loading" style="text-align: center; padding: 40px;"><div class="spinner"></div><p>Chargement du classement...</p></div>';
+        
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (response.ok && data.classement) {
+                // Stocker tous les établissements
+                tousLesEtablissements = data.classement;
+                const totalEtablissements = data.total_etablissements;
+                const totalInfractions = data.total_infractions;
+                const moyenneInfractions = data.moyenne_infractions;
+                
+                // Réinitialiser à la page 1
+                pageActuelle = 1;
+                
+                // Afficher le tableau avec pagination
+                afficherPage();
+                
+                // Afficher les statistiques en haut
+                const statsHtml = `
+                    <div style="margin-bottom: 15px; padding: 10px; background: linear-gradient(135deg, #5a8dee, #4b6cb7); color: white; border-radius: 8px;">
+                        <strong>📊 Statistiques</strong><br>
+                        🏪 Total établissements: ${totalEtablissements} | 
+                        📋 Total infractions: ${totalInfractions} | 
+                        📈 Moyenne: ${moyenneInfractions} infractions/établissement
+                    </div>
+                `;
+                container.innerHTML = statsHtml + container.innerHTML;
+                
+            } else {
+                container.innerHTML = `
+                    <div class="alert alert-danger" style="text-align: center; padding: 40px;">
+                        ❌ Erreur lors du chargement des données
+                    </div>
+                `;
+                document.getElementById('pagination_container').innerHTML = '';
+            }
+        } catch (error) {
+            console.error('Erreur:', error);
+            container.innerHTML = `
+                <div class="alert alert-danger" style="text-align: center; padding: 40px;">
+                    ❌ Erreur de connexion au serveur. Vérifiez que l'application est démarrée.
+                </div>
+            `;
+            document.getElementById('pagination_container').innerHTML = '';
+        }
+    }
+    
+    function afficherPage() {
+        const container = document.getElementById('c1_tableau_container');
+        const totalPages = Math.ceil(tousLesEtablissements.length / itemsParPage);
+        
+        // Calculer les indices de début et fin
+        const startIndex = (pageActuelle - 1) * itemsParPage;
+        const endIndex = startIndex + itemsParPage;
+        const etablissementsPage = tousLesEtablissements.slice(startIndex, endIndex);
+        
+        // Créer le tableau HTML
+        let tableHtml = `
+            <div class="table-container" style="overflow-x: auto; max-height: 500px;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead style="position: sticky; top: 0;">
+                        <tr style="background-color: #5a8dee; color: white;">
+                            <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">🏪 Nom de l'établissement</th>
+                            <th style="padding: 12px; text-align: center; border: 1px solid #ddd;">📊 Infractions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+        
+        etablissementsPage.forEach((etab, index) => {
+            const rowStyle = index % 2 === 0 ? 'background-color: #f9f9f9;' : '';
+            const numeroGlobal = startIndex + index + 1;
+            tableHtml += `
+                <tr style="${rowStyle} cursor: pointer;" onclick="selectionnerRestaurant('${escapeHtml(etab.nom).replace(/'/g, "\\'")}')">
+                    <td style="padding: 10px; border: 1px solid #ddd;">
+                        <strong>${numeroGlobal}. ${escapeHtml(etab.nom)}</strong>
+                    </td>
+                    <td style="padding: 10px; border: 1px solid #ddd; text-align: center; font-weight: bold; color: #5a8dee;">
+                        ${etab.nombre_infractions}
+                    </td>
+                </tr>
+            `;
+        });
+        
+        tableHtml += `
+                    </tbody>
+                </table>
+            </div>
+            <div style="margin-top: 10px; padding: 8px; background: #f0f0f0; border-radius: 5px; font-size: 12px; color: #666; display: flex; justify-content: space-between;">
+                <span>📌 Affichage de ${startIndex + 1} à ${Math.min(endIndex, tousLesEtablissements.length)} sur ${tousLesEtablissements.length} établissement(s)</span>
+                <span>💡 Cliquez sur une ligne pour voir les infractions détaillées</span>
+            </div>
+        `;
+        
+        // Mettre à jour le conteneur (en gardant les stats)
+        const statsDiv = container.querySelector('div[style*="linear-gradient"]');
+        if (statsDiv) {
+            container.innerHTML = statsDiv.outerHTML + tableHtml;
+        } else {
+            container.innerHTML = tableHtml;
+        }
+        
+        // Générer la pagination
+        genererPagination(totalPages);
+    }
+    
+    function genererPagination(totalPages) {
+        const paginationContainer = document.getElementById('pagination_container');
+        
+        if (totalPages <= 1) {
+            paginationContainer.innerHTML = '';
+            return;
+        }
+        
+        let paginationHtml = `
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
+                <button onclick="changerPage(1)" class="btn-pagination" ${pageActuelle === 1 ? 'disabled' : ''}>« Premier</button>
+                <button onclick="changerPage(${pageActuelle - 1})" class="btn-pagination" ${pageActuelle === 1 ? 'disabled' : ''}>‹ Précédent</button>
+        `;
+        
+        // Afficher les numéros de page
+        const startPage = Math.max(1, pageActuelle - 2);
+        const endPage = Math.min(totalPages, pageActuelle + 2);
+        
+        if (startPage > 1) {
+            paginationHtml += `<button class="btn-pagination btn-page" onclick="changerPage(1)">1</button>`;
+            if (startPage > 2) paginationHtml += `<span style="padding: 8px;">...</span>`;
+        }
+        
+        for (let i = startPage; i <= endPage; i++) {
+            paginationHtml += `
+                <button class="btn-pagination btn-page ${i === pageActuelle ? 'active' : ''}" 
+                        onclick="changerPage(${i})">${i}</button>
+            `;
+        }
+        
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) paginationHtml += `<span style="padding: 8px;">...</span>`;
+            paginationHtml += `<button class="btn-pagination btn-page" onclick="changerPage(${totalPages})">${totalPages}</button>`;
+        }
+        
+        paginationHtml += `
+                <button onclick="changerPage(${pageActuelle + 1})" class="btn-pagination" ${pageActuelle === totalPages ? 'disabled' : ''}>Suivant ›</button>
+                <button onclick="changerPage(${totalPages})" class="btn-pagination" ${pageActuelle === totalPages ? 'disabled' : ''}>Dernier »</button>
+            </div>
+        `;
+        
+        paginationContainer.innerHTML = paginationHtml;
+        
+        // Ajouter les styles des boutons de pagination
+        const style = document.createElement('style');
+        style.textContent = `
+            .btn-pagination {
+                padding: 8px 12px;
+                border: 1px solid #ddd;
+                background: white;
+                cursor: pointer;
+                border-radius: 5px;
+                transition: all 0.3s;
+            }
+            .btn-pagination:hover:not(:disabled) {
+                background: #5a8dee;
+                color: white;
+                border-color: #5a8dee;
+            }
+            .btn-pagination:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+            .btn-pagination.active {
+                background: #5a8dee;
+                color: white;
+                border-color: #5a8dee;
+            }
+            .btn-page {
+                min-width: 40px;
+                text-align: center;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+    
+    function changerPage(page) {
+        const totalPages = Math.ceil(tousLesEtablissements.length / itemsParPage);
+        if (page < 1 || page > totalPages) return;
+        pageActuelle = page;
+        afficherPage();
+        // Scroll vers le haut du tableau
+        document.getElementById('c1_tableau_container').scrollIntoView({ behavior: 'smooth' });
+    }
+    
+    // Fonction pour sélectionner un restaurant depuis le tableau C1
+    function selectionnerRestaurant(nomRestaurant) {
+        const select = document.getElementById('restaurantSelect');
+        for (let i = 0; i < select.options.length; i++) {
+            if (select.options[i].value === nomRestaurant) {
+                select.selectedIndex = i;
+                break;
+            }
+        }
+        afficherInfractionsRestaurant();
+        document.getElementById('restaurantResults').scrollIntoView({ behavior: 'smooth' });
+    }
+    
+    // Exporter le tableau en CSV (exporte TOUS les établissements, pas juste la page)
+    function exporterCSV() {
+        if (!tousLesEtablissements || tousLesEtablissements.length === 0) {
+            alert('Aucune donnée à exporter');
+            return;
+        }
+        
+        let csv = [];
+        // En-têtes
+        csv.push(['Nom de l\'établissement', 'Nombre d\'infractions'].join(','));
+        
+        // Données (tous les établissements)
+        tousLesEtablissements.forEach(etab => {
+            let nom = etab.nom;
+            let nbInfractions = etab.nombre_infractions;
+            // Échapper les virgules
+            if (nom.includes(',') || nom.includes('"')) {
+                nom = `"${nom.replace(/"/g, '""')}"`;
+            }
+            csv.push(`${nom},${nbInfractions}`);
+        });
+        
+        // Télécharger le fichier
+        const blob = new Blob(['\uFEFF' + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.setAttribute('download', 'classement_etablissements_infractions.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        
+        showNotification(`✅ Export CSV réussi! ${tousLesEtablissements.length} établissements exportés`, 'success');
+    }
+
+    // ============ FONCTIONS UTILITAIRES ============
+    
+    function formatMontant(montant) {
+        if (!montant && montant !== 0) return '-';
+        return new Intl.NumberFormat('fr-CA', { 
+            style: 'currency', 
+            currency: 'CAD',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(montant);
+    }
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    function showNotification(message, type = 'success') {
+        const notification = document.createElement('div');
+        notification.className = `alert alert-${type}`;
+        notification.style.position = 'fixed';
+        notification.style.bottom = '20px';
+        notification.style.right = '20px';
+        notification.style.zIndex = '9999';
+        notification.style.maxWidth = '300px';
+        notification.style.backgroundColor = type === 'success' ? '#d4edda' : '#f8d7da';
+        notification.style.color = type === 'success' ? '#155724' : '#721c24';
+        notification.style.border = `1px solid ${type === 'success' ? '#c3e6cb' : '#f5c6cb'}`;
+        notification.style.borderRadius = '5px';
+        notification.style.padding = '10px 15px';
+        notification.innerHTML = message;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+    }
+    
+    // ============ A5: RECHERCHE PAR PÉRIODE ============
+    
+    const btnRechercher = document.getElementById('btnRechercher');
+    const btnReset = document.getElementById('btnReset');
+    const dateDebutInput = document.getElementById('date_debut');
+    const dateFinInput = document.getElementById('date_fin');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const ajaxResults = document.getElementById('ajaxResults');
+    const statsContainer = document.getElementById('statsContainer');
+    const tableContainer = document.getElementById('tableContainer');
+    
+    function afficherResultatsPeriode(data) {
+        const statsHtml = `
+            <div class="stats">
+                <strong>${data.total_etablissements}</strong> établissement(s) concerné(s)<br>
+                <strong>${data.total_contraventions}</strong> contravention(s) au total<br>
+                Période: du <strong>${data.periode.du}</strong> au <strong>${data.periode.au}</strong>
+            </div>
+        `;
+        statsContainer.innerHTML = statsHtml;
+        
+        if (data.contrevenants && data.contrevenants.length > 0) {
+            let tableHtml = `
+                <table class="resultats-table" style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background-color: #5a8dee; color: white;">
+                            <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Nom de l'établissement</th>
+                            <th style="padding: 12px; text-align: center; border: 1px solid #ddd;">Nombre de contraventions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            data.contrevenants.forEach(etab => {
+                tableHtml += `
+                    <tr>
+                        <td><strong>${escapeHtml(etab.nom_etablissement)}</strong></td>
+                        <td style="text-align: center; font-weight: bold; font-size: 1.1rem;">
+                            ${etab.nombre_contraventions}
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableHtml += `
+                    </tbody>
+                </table>
+            `;
+            tableContainer.innerHTML = tableHtml;
+        } else {
+            tableContainer.innerHTML = `
+                <div class="no-results">
+                    Aucun établissement trouvé pour cette période.<br>
+                    Essayez avec une période plus large.
+                </div>
+            `;
+        }
+    }
+    
+    function validerDates(dateDebut, dateFin) {
+        if (!dateDebut || !dateFin) {
+            alert('Veuillez sélectionner les deux dates');
+            return false;
+        }
+        if (dateDebut > dateFin) {
+            alert('La date de début doit être antérieure ou égale à la date de fin');
+            return false;
+        }
+        return true;
+    }
+    
+    async function rechercherAvecAjax() {
+        const dateDebut = dateDebutInput.value;
+        const dateFin = dateFinInput.value;
+        
+        if (!validerDates(dateDebut, dateFin)) {
+            return;
+        }
+        
+        loadingSpinner.style.display = 'block';
+        ajaxResults.style.display = 'none';
+        
+        try {
+            const url = `/contrevenants?du=${dateDebut}&au=${dateFin}`;
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (response.ok) {
+                afficherResultatsPeriode(data);
+                ajaxResults.style.display = 'block';
+                const message = data.total_contraventions > 0 
+                    ? `${data.total_contraventions} contravention(s) trouvée(s) pour ${data.total_etablissements} établissement(s)`
+                    : `Aucune contravention trouvée pour cette période`;
+                showNotification(message);
+            } else {
+                const errorMessage = data.message || data.error || 'Une erreur est survenue';
+                alert(`Erreur: ${errorMessage}`);
+                ajaxResults.style.display = 'none';
+            }
+        } catch (error) {
+            console.error('Erreur Ajax:', error);
+            alert(`Erreur de communication avec le serveur: ${error.message}`);
+            ajaxResults.style.display = 'none';
+        } finally {
+            loadingSpinner.style.display = 'none';
+        }
+    }
+    
+    function effacerResultats() {
+        ajaxResults.style.display = 'none';
+        statsContainer.innerHTML = '';
+        tableContainer.innerHTML = '';
+    }
+    
+    function setDefaultDates() {
+        const today = new Date();
+        const startOfYear = new Date(today.getFullYear(), 0, 1);
+        const endOfYear = new Date(today.getFullYear(), 11, 31);
+        
+        const formatDate = (date) => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+        
+        if (!dateDebutInput.value) dateDebutInput.value = formatDate(startOfYear);
+        if (!dateFinInput.value) dateFinInput.value = formatDate(endOfYear);
+    }
+    
+    // ============ A6: RECHERCHE PAR NOM DE RESTAURANT ============
+    
+    const restaurantSelect = document.getElementById('restaurantSelect');
+    const btnRechercherRestaurant = document.getElementById('btnRechercherRestaurant');
+    const btnResetRestaurant = document.getElementById('btnResetRestaurant');
+    const loadingRestaurantSpinner = document.getElementById('loadingRestaurantSpinner');
+    const restaurantResults = document.getElementById('restaurantResults');
+    const restaurantInfoContainer = document.getElementById('restaurantInfoContainer');
+    const restaurantStatsContainer = document.getElementById('restaurantStatsContainer');
+    const restaurantTableContainer = document.getElementById('restaurantTableContainer');
+    
+    async function chargerListeRestaurants() {
+        console.log('Chargement de la liste des restaurants...');
+        try {
+            const response = await fetch('/api/restaurants');
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            
+            if (data.restaurants && data.restaurants.length > 0) {
+                restaurantSelect.innerHTML = '<option value="">-- Sélectionnez un restaurant --</option>';
+                data.restaurants.forEach(restaurant => {
+                    const option = document.createElement('option');
+                    option.value = restaurant;
+                    option.textContent = restaurant;
+                    restaurantSelect.appendChild(option);
+                });
+            } else {
+                restaurantSelect.innerHTML = '<option value="">-- Aucun restaurant trouvé --</option>';
+            }
+        } catch (error) {
+            restaurantSelect.innerHTML = '<option value="">-- Erreur de chargement --</option>';
+        }
+    }
+    
+    async function afficherInfractionsRestaurant() {
+        const nomRestaurant = restaurantSelect.value;
+        if (!nomRestaurant) {
+            alert('Veuillez sélectionner un restaurant');
+            return;
+        }
+        
+        loadingRestaurantSpinner.style.display = 'block';
+        restaurantResults.style.display = 'none';
+        
+        try {
+            const encodedNom = encodeURIComponent(nomRestaurant);
+            const response = await fetch(`/api/restaurants/${encodedNom}/infractions`);
+            const data = await response.json();
+            
+            if (response.ok) {
+                const etab = data.etablissement;
+                restaurantInfoContainer.innerHTML = `
+                    <div class="alert alert-info">
+                        <strong>${escapeHtml(etab.nom)}</strong><br>
+                        Propriétaire: ${escapeHtml(etab.proprietaire || 'Non spécifié')}<br>
+                        Adresse: ${escapeHtml(etab.adresse || 'Non spécifiée')}<br>
+                        Ville: ${escapeHtml(etab.ville || 'Montréal')}
+                    </div>
+                `;
+                
+                const stats = data.statistiques;
+                restaurantStatsContainer.innerHTML = `
+                    <div class="stats">
+                        <strong>${stats.total_infractions}</strong> infraction(s) au total<br>
+                        Montant total: <strong>${formatMontant(stats.montant_total)}</strong><br>
+                        Montant moyen: <strong>${formatMontant(stats.montant_moyen)}</strong>
+                    </div>
+                `;
+                
+                if (data.infractions && data.infractions.length > 0) {
+                    let tableHtml = `
+                        <table class="resultats-table" style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background-color: #5a8dee; color: white;">
+                                    <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Date d'infraction</th>
+                                    <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Description</th>
+                                    <th style="padding: 12px; text-align: right; border: 1px solid #ddd;">Montant</th>
+                                    <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Date de jugement</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+                    
+                    data.infractions.forEach(inf => {
+                        tableHtml += `
+                            <tr>
+                                <td>${inf.date_infraction || '-'}</td>
+                                <td>${escapeHtml(inf.description || '-')}</td>
+                                <td style="text-align: right;">${formatMontant(inf.montant)}</td>
+                                <td>${inf.date_jugement || '-'}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tableHtml += `
+                            </tbody>
+                        </table>
+                    `;
+                    restaurantTableContainer.innerHTML = tableHtml;
+                } else {
+                    restaurantTableContainer.innerHTML = `<div class="no-results">Aucune infraction trouvée pour ce restaurant.</div>`;
+                }
+                restaurantResults.style.display = 'block';
+            } else {
+                restaurantResults.style.display = 'none';
+            }
+        } catch (error) {
+            restaurantResults.style.display = 'none';
+        } finally {
+            loadingRestaurantSpinner.style.display = 'none';
+        }
+    }
+    
+    function effacerResultatsRestaurant() {
+        restaurantResults.style.display = 'none';
+        restaurantSelect.value = '';
+        restaurantInfoContainer.innerHTML = '';
+        restaurantStatsContainer.innerHTML = '';
+        restaurantTableContainer.innerHTML = '';
+    }
+    
+    // ============ INITIALISATION ============
+    
+    // A5: Événements
+    btnRechercher.addEventListener('click', rechercherAvecAjax);
+    btnReset.addEventListener('click', effacerResultats);
+    
+    // A6: Événements
+    btnRechercherRestaurant.addEventListener('click', afficherInfractionsRestaurant);
+    btnResetRestaurant.addEventListener('click', effacerResultatsRestaurant);
+    
+    // Initialisation
+    chargerListeRestaurants();
+    setDefaultDates();
+    chargerTableauC1();
+    
+    console.log('✅ Application initialisée avec pagination (20 par page)');
+</script>
+{% endblock %}
